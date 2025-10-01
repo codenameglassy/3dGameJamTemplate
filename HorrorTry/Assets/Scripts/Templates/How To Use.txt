@@ -1,0 +1,39 @@
+-------------Gamefeel------------------
+
+Add gamefeelmanager in scene.
+
+To play:
+
+ public FeedbackProfile hitFeedback;
+    
+    private void Update()
+    {
+        if (Input.GetKeyDown(KeyCode.Space))
+        {
+            GameFeel.Play(hitFeedback;);
+        }
+    }
+
+-------------Scoremanager------------------
+
+  ScoreManager.Instance.AddScore(10);
+  ScoreManager.Instance.IncreaseMultiplier(1); //1+1 = 2
+
+  Need to ResetMultiplier 
+  and 
+  also Need to ResetScore during "gameover"
+
+  example:
+
+     void ResetScoreMultiplier()
+    {
+        ScoreManager.Instance.ResetMultiplier();
+    }
+
+    void ResetScore()
+    {
+        ScoreManager.Instance.ResetScore();
+    }
+   
+
+   -------------Online Leaderboard------------------
