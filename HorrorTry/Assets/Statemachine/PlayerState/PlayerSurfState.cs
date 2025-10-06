@@ -28,6 +28,7 @@ public class PlayerSurfState : PlayerState
         base.LogicUpdate();
 
         entity.surfMovement.AdjustForSlope();
+        entity.surfMovement.UpdateSurfRigWeight();
 
         if (Input.GetMouseButtonDown(1))
         {

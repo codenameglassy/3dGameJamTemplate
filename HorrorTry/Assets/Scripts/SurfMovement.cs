@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using StarterAssets;
 using System.Linq;
-
+using UnityEngine.Animations.Rigging;
 public class SurfMovement : MonoBehaviour
 {
     [Header("Surf Settings")]
@@ -27,16 +27,28 @@ public class SurfMovement : MonoBehaviour
     private bool boostActive = false;
     private float cooldownTimer = 0f;
 
+    [Header("Components")]
     private ThirdPersonController controller;
     public GameObject surfBoard { get; private set; }
 
+    [Header("Surf Rig")]
+    public float maxSurfSpeed;
+    [Range(0f, 1f)] public float maxRigWeight = 1f;
+    public Rig spineRig { get; private set; }            // Weighted Rig to blend surf speed pose
+    public Rig headRig { get; private set; }            // Weighted Rig to blend surf speed pose
+ 
+   
 
     private void Start()
     {
         surfBoard  = transform.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == "Surfboard").gameObject;
+        spineRig = transform.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == "SpineRig").GetComponent<Rig>();
+        headRig = transform.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == "HeadRig").GetComponent<Rig>();
 
         controller = GetComponent<ThirdPersonController>();
        
+  
+
         currentMultiplier = baseMultiplier;
     }
 
@@ -100,6 +112,28 @@ public class SurfMovement : MonoBehaviour
             Debug.DrawRay(hit.point, slopeNormal * 2f, Color.green);
             Debug.DrawRay(hit.point, slopeDir.normalized * 2f, Color.yellow);
         }
+    }
+
+    public void UpdateSurfRigWeight()
+    {
+        if (spineRig == null) return;
+
+        // Use horizontal velocity magnitude from CharacterController
+        Vector3 surfVelocity = controller._controller.velocity;
+        //Debug.Log(surfVelocity + " surf velocity");
+        
+        surfVelocity.y = 0f; // ignore vertical speed
+        float speedNormalized = Mathf.Clamp(surfVelocity.magnitude / maxSurfSpeed, 0f, 1f);
+        Debug.Log(speedNormalized + " speedNormalized");
+
+        if(speedNormalized <= 0.55f)
+        {
+            spineRig.weight = Mathf.Lerp(spineRig.weight, 0, Time.deltaTime * 5f);
+            return;
+        }
+
+        // Smooth the blend for organic feel
+        spineRig.weight = Mathf.Lerp(spineRig.weight, 1, Time.deltaTime * 5f);
     }
 
     private void OnGUI()
