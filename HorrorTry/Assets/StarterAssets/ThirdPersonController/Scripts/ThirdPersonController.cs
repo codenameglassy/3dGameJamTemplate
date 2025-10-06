@@ -1,4 +1,4 @@
-﻿ using UnityEngine;
+﻿using UnityEngine;
 #if ENABLE_INPUT_SYSTEM 
 using UnityEngine.InputSystem;
 #endif
@@ -122,6 +122,9 @@ namespace StarterAssets
             }
         }
 
+        [Range(0f, 3f)]
+        public float directMoveBlend = 2f;
+       
 
         private void Awake()
         {
@@ -135,7 +138,7 @@ namespace StarterAssets
         private void Start()
         {
             _cinemachineTargetYaw = CinemachineCameraTarget.transform.rotation.eulerAngles.y;
-            
+
             _hasAnimator = TryGetComponent(out _animator);
             _controller = GetComponent<CharacterController>();
             _input = GetComponent<StarterAssetsInputs>();
@@ -265,11 +268,10 @@ namespace StarterAssets
             }
 
 
-            Vector3 targetDirection = Quaternion.Euler(0.0f, _targetRotation, 0.0f) * Vector3.forward;
+            //Vector3 targetDirection = Quaternion.Euler(0.0f, _targetRotation, 0.0f) * Vector3.forward;
 
             // move the player
-            _controller.Move(targetDirection.normalized * (_speed * Time.deltaTime) +
-                             new Vector3(0.0f, _verticalVelocity, 0.0f) * Time.deltaTime);
+            //_controller.Move(targetDirection.normalized * (_speed * Time.deltaTime) + new Vector3(0.0f, _verticalVelocity, 0.0f) * Time.deltaTime);
 
             // update animator if using character
             if (_hasAnimator)
@@ -279,73 +281,152 @@ namespace StarterAssets
             }
         }
 
+        public float rootMotionSpeedMultiplier;
+        float verticalVelocity = 0f;
+        float gravity = -9.81f;
+        [HideInInspector] public bool canMove = true;
+        void OnAnimatorMove()
+        {
+            if (_hasAnimator)
+            {
+                Vector3 move;
+
+                if (Grounded)
+                {
+                    // ✅ On ground: use root motion
+                    Vector3 deltaPosition = _animator.deltaPosition * rootMotionSpeedMultiplier;
+                    Vector3 targetDirection = Quaternion.Euler(0.0f, _targetRotation, 0.0f) * Vector3.forward;
+                    Vector3 blended = Vector3.Lerp(targetDirection, deltaPosition, directMoveBlend);
+
+                    move = blended;
+                }
+                else
+                {
+                    // ✅ In air: ignore root motion, use input movement
+                    Vector3 inputDirection = new Vector3(_input.move.x, 0f, _input.move.y).normalized;
+
+                    if (inputDirection.sqrMagnitude > 0.01f)
+                    {
+                        float targetYaw = Mathf.Atan2(inputDirection.x, inputDirection.z) * Mathf.Rad2Deg +
+                                          _mainCamera.transform.eulerAngles.y;
+
+                        // Rotate player toward air control direction
+                        _targetRotation = targetYaw;
+                        float rotation = Mathf.SmoothDampAngle(transform.eulerAngles.y, _targetRotation, ref _rotationVelocity, RotationSmoothTime);
+                        transform.rotation = Quaternion.Euler(0.0f, rotation, 0.0f);
+
+                        move = Quaternion.Euler(0.0f, _targetRotation, 0.0f) * Vector3.forward * (_speed * Time.deltaTime);
+                    }
+                    else
+                    {
+                        move = Vector3.zero;
+                    }
+                }
+
+                // ✅ Apply vertical velocity from JumpAndGravity()
+                Vector3 gravityMove = new Vector3(0f, _verticalVelocity * Time.deltaTime, 0f);
+                Vector3 totalMove = move + gravityMove;
+
+
+
+                switch (canMove)
+                {
+                    case true:
+                        _controller.Move(totalMove);
+                        break;
+
+                    case false:
+                        _controller.Move(gravityMove);
+                        break;
+                }
+            }
+            /* if (_hasAnimator)
+             {
+                 // Root motion (XZ movement)
+                 Vector3 deltaPosition = _animator.deltaPosition * rootMotionSpeedMultiplier;
+                 Vector3 targetDirection = Quaternion.Euler(0.0f, _targetRotation, 0.0f) * Vector3.forward;
+
+                 // Blend between animation root motion and input direction
+                 Vector3 directMovement = Vector3.Lerp(targetDirection, deltaPosition, directMoveBlend);
+
+                 // Apply vertical motion (from JumpAndGravity)
+                 Vector3 gravityMove = new Vector3(0f, _verticalVelocity * Time.deltaTime, 0f);
+
+                 // Final move
+                 Vector3 totalMove = directMovement + gravityMove;
+                 _controller.Move(totalMove);
+             }*/
+        }
+
+        [Header("Jump Settings")]
+        public int maxJumps = 2;   // 1 = normal jump, 2 = double jump
+        private int jumpCount = 0;
+
         private void JumpAndGravity()
         {
             if (Grounded)
             {
-                // reset the fall timeout timer
                 _fallTimeoutDelta = FallTimeout;
 
-                // update animator if using character
                 if (_hasAnimator)
                 {
                     _animator.SetBool(_animIDJump, false);
                     _animator.SetBool(_animIDFreeFall, false);
                 }
 
-                // stop our velocity dropping infinitely when grounded
+                // reset vertical velocity when grounded
                 if (_verticalVelocity < 0.0f)
-                {
                     _verticalVelocity = -2f;
-                }
+
+                // reset jump count when grounded
+                jumpCount = 0;
 
                 // Jump
                 if (_input.jump && _jumpTimeoutDelta <= 0.0f)
                 {
-                    // the square root of H * -2 * G = how much velocity needed to reach desired height
-                    _verticalVelocity = Mathf.Sqrt(JumpHeight * -2f * Gravity);
-
-                    // update animator if using character
-                    if (_hasAnimator)
-                    {
-                        _animator.SetBool(_animIDJump, true);
-                    }
+                    PerformJump();
                 }
 
-                // jump timeout
                 if (_jumpTimeoutDelta >= 0.0f)
-                {
                     _jumpTimeoutDelta -= Time.deltaTime;
-                }
             }
             else
             {
-                // reset the jump timeout timer
                 _jumpTimeoutDelta = JumpTimeout;
 
-                // fall timeout
                 if (_fallTimeoutDelta >= 0.0f)
-                {
                     _fallTimeoutDelta -= Time.deltaTime;
-                }
-                else
+                else if (_hasAnimator)
+                    _animator.SetBool(_animIDFreeFall, true);
+
+                // ✅ Double Jump Check
+                if (_input.jump && jumpCount < maxJumps)
                 {
-                    // update animator if using character
-                    if (_hasAnimator)
-                    {
-                        _animator.SetBool(_animIDFreeFall, true);
-                    }
+                    PerformJump();
                 }
 
-                // if we are not grounded, do not jump
-                _input.jump = false;
+                _input.jump = false; // prevent spamming
             }
 
-            // apply gravity over time if under terminal (multiply by delta time twice to linearly speed up over time)
+            // apply gravity
             if (_verticalVelocity < _terminalVelocity)
-            {
                 _verticalVelocity += Gravity * Time.deltaTime;
+        }
+
+
+        private void PerformJump()
+        {
+            _verticalVelocity = Mathf.Sqrt(JumpHeight * -2f * Gravity);
+            jumpCount++;
+
+            if (_hasAnimator)
+                _animator.SetBool(_animIDJump, true);
+
+            if (jumpCount == maxJumps)
+            {
+
             }
+                //playerEntity.JumpPray();
         }
 
         private static float ClampAngle(float lfAngle, float lfMin, float lfMax)

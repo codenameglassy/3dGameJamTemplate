@@ -1,0 +1,47 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 32ed9a60da7dead449597d9a77892e9c, type: 3}
+  m_Name: newPlayerEntityData
+  m_EditorClassIdentifier: 
+  attackDeltaDistance: 1.2
+  checkEnemyRange: 2.5
+  whatIsEnemy:
+    serializedVersion: 2
+    m_Bits: 128
+  attackRange: 0.6
+  prayVfxPrefab: {fileID: 3516873006191277737, guid: aa5d7e9c48daf6b4a9802b4024f34237,
+    type: 3}
+  prayPulseVfxPrefab: {fileID: 3516873006191277737, guid: 2a318b7831b5c0741ab8a116b4863c1d,
+    type: 3}
+  prayvfxRotaion: {x: -0.70710677, y: 0, z: 0, w: 0.70710677}
+  whatIsPrayInteract:
+    serializedVersion: 2
+    m_Bits: 8192
+  interactRange: 2
+  castControlVfx: {fileID: 3145955356813436389, guid: 3eeadb4d53816e148aacdeb5f4ee6adb,
+    type: 3}
+  rangeAttackVfxPrefab: {fileID: 5498325870557180919, guid: 331112423ef363d449931466a775e3dd,
+    type: 3}
+  rangeAttackVfxRotation: {x: 1, y: 0, z: 0, w: -0.00000004371139}
+  lootRange: 0.5
+  whatIsLootable:
+    serializedVersion: 2
+    m_Bits: 512
+  propelledJumpHeight: 12
+  whatIsPropelledJumpArea:
+    serializedVersion: 2
+    m_Bits: 32768
+  propelledJumpCheckRadius: 1
+  chantVfxPrefab: {fileID: 240778696249066218, guid: df69e16a6712fd443bef71f2802bb688,
+    type: 3}
+  jumpPrayVfxPrefab: {fileID: 3516873006191277737, guid: fd7479ae42c89b8489cd245efd958097,
+    type: 3}

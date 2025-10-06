@@ -13,7 +13,7 @@ public class GameManager : MonoBehaviour
     public CanvasGroup fadeCanvas;
 
     [Header("GamePlay")]
-    public Entity player;
+   
     public bool isGameOver;
 
     private void Awake()
